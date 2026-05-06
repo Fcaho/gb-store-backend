@@ -14,22 +14,18 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// MongoDB Connection (cached for serverless)
-let cachedDb = null;
+// MongoDB Connection
 async function connectDB() {
-  if (cachedDb) return cachedDb;
-  const conn = await mongoose.connect(process.env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 5000,
-    bufferCommands: false,
-  });
-  cachedDb = conn;
-  return conn;
+  try {
+    await mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+    });
+    console.log('MongoDB connected');
+  } catch (err) {
+    console.error('MongoDB error:', err.message);
+    process.exit(1);
+  }
 }
-
-// Connect on startup
-connectDB()
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.error('MongoDB error:', err));
 
 // Routes
 app.use('/api/products', require('./routes/products'));
@@ -44,11 +40,10 @@ app.use('*', (req, res) =>
   res.status(404).json({ message: 'Route not found' })
 );
 
-// LOCAL dev only — Vercel serverless mein listen() nahi chalta
-if (process.env.NODE_ENV !== 'production') {
-  const PORT = process.env.PORT || 5000;
+// Server start — Railway PORT env variable use karta hai
+const PORT = process.env.PORT || 5000;
+connectDB().then(() => {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-}
+});
 
-// Vercel ke liye export zaroori hai
 module.exports = app;
