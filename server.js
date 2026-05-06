@@ -19,8 +19,6 @@ let cachedDb = null;
 async function connectDB() {
   if (cachedDb) return cachedDb;
   const conn = await mongoose.connect(process.env.MONGODB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
     serverSelectionTimeoutMS: 5000,
     bufferCommands: false,
   });
@@ -29,18 +27,28 @@ async function connectDB() {
 }
 
 // Connect on startup
-connectDB().then(() => console.log('MongoDB connected')).catch(err => console.error('MongoDB error:', err));
+connectDB()
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => console.error('MongoDB error:', err));
 
 // Routes
 app.use('/api/products', require('./routes/products'));
 
 // Health check
-app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+app.get('/api/health', (req, res) =>
+  res.json({ status: 'ok', time: new Date().toISOString() })
+);
 
 // 404
-app.use('*', (req, res) => res.status(404).json({ message: 'Route not found' }));
+app.use('*', (req, res) =>
+  res.status(404).json({ message: 'Route not found' })
+);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// LOCAL dev only — Vercel serverless mein listen() nahi chalta
+if (process.env.NODE_ENV !== 'production') {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
 
+// Vercel ke liye export zaroori hai
 module.exports = app;
